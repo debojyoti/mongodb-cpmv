@@ -1,0 +1,7 @@
+node_modules/
+.env
+*.log
+uploads/
+downloads/
+.DS_Store
+

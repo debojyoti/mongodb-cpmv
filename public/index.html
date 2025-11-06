@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MongoDB Copy/Move Tool</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🗄️ MongoDB Copy/Move Tool</h1>
+            <p class="subtitle">Copy, export, and import MongoDB collections with ease</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="copy">📋 Copy Collections</button>
+            <button class="tab-btn" data-tab="export">📥 Export Collections</button>
+            <button class="tab-btn" data-tab="import">📤 Import Collections</button>
+        </div>
+
+        <!-- Copy Collections Tab -->
+        <div id="copy-tab" class="tab-content active">
+            <div class="card">
+                <h2>Copy Collections Between MongoDB Instances</h2>
+                
+                <div class="connection-section">
+                    <h3>Source MongoDB</h3>
+                    <div class="form-group">
+                        <label for="source-connection">Connection String:</label>
+                        <input type="text" id="source-connection" placeholder="mongodb://localhost:27017" class="connection-input">
+                        <button onclick="testConnection('source')" class="btn btn-secondary">Test Connection</button>
+                    </div>
+                    <div class="form-group">
+                        <label for="source-database">Database:</label>
+                        <select id="source-database" disabled>
+                            <option value="">Select database...</option>
+                        </select>
+                        <button onclick="loadDatabases('source')" class="btn btn-secondary">Load Databases</button>
+                    </div>
+                    <div class="form-group">
+                        <label for="source-collections">Collections:</label>
+                        <div id="source-collections-list" class="collections-list">
+                            <p class="placeholder-text">Load collections from the selected database</p>
+                        </div>
+                        <button onclick="loadCollections('source')" class="btn btn-secondary">Load Collections</button>
+                        <button onclick="selectAllCollections('source')" class="btn btn-secondary">Select All</button>
+                        <button onclick="deselectAllCollections('source')" class="btn btn-secondary">Deselect All</button>
+                    </div>
+                </div>
+
+                <div class="connection-section">
+                    <h3>Destination MongoDB</h3>
+                    <div class="form-group">
+                        <label for="dest-connection">Connection String:</label>
+                        <input type="text" id="dest-connection" placeholder="mongodb://localhost:27017" class="connection-input">
+                        <button onclick="testConnection('dest')" class="btn btn-secondary">Test Connection</button>
+                    </div>
+                    <div class="form-group">
+                        <label for="dest-database">Database:</label>
+                        <select id="dest-database" disabled>
+                            <option value="">Select database...</option>
+                        </select>
+                        <button onclick="loadDatabases('dest')" class="btn btn-secondary">Load Databases</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="copy-clear-existing">
+                        Clear existing data in destination collections before copying
+                    </label>
+                </div>
+
+                <button onclick="copyCollections()" class="btn btn-primary btn-large">🚀 Copy Selected Collections</button>
+            </div>
+        </div>
+
+        <!-- Export Collections Tab -->
+        <div id="export-tab" class="tab-content">
+            <div class="card">
+                <h2>Export Collections to JSON</h2>
+                
+                <div class="connection-section">
+                    <h3>MongoDB Connection</h3>
+                    <div class="form-group">
+                        <label for="export-connection">Connection String:</label>
+                        <input type="text" id="export-connection" placeholder="mongodb://localhost:27017" class="connection-input">
+                        <button onclick="testConnection('export')" class="btn btn-secondary">Test Connection</button>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="export-database">Database:</label>
+                        <select id="export-database" disabled>
+                            <option value="">Select database...</option>
+                        </select>
+                        <button onclick="loadDatabases('export')" class="btn btn-secondary">Load Databases</button>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="export-collections">Collections:</label>
+                        <div id="export-collections-list" class="collections-list">
+                            <p class="placeholder-text">Load collections from the selected database</p>
+                        </div>
+                        <button onclick="loadCollections('export')" class="btn btn-secondary">Load Collections</button>
+                        <button onclick="selectAllCollections('export')" class="btn btn-secondary">Select All</button>
+                        <button onclick="deselectAllCollections('export')" class="btn btn-secondary">Deselect All</button>
+                    </div>
+                </div>
+
+                <button onclick="exportCollections()" class="btn btn-primary btn-large">📥 Export Selected Collections</button>
+            </div>
+        </div>
+
+        <!-- Import Collections Tab -->
+        <div id="import-tab" class="tab-content">
+            <div class="card">
+                <h2>Import Collections from JSON</h2>
+                
+                <div class="form-group">
+                    <label for="import-connection">Connection String:</label>
+                    <input type="text" id="import-connection" placeholder="mongodb://localhost:27017" class="connection-input">
+                    <button onclick="testConnection('import')" class="btn btn-secondary">Test Connection</button>
+                </div>
+
+                <div class="form-group">
+                    <label for="import-database">Select Existing Database:</label>
+                    <select id="import-database" disabled>
+                        <option value="">Select database...</option>
+                    </select>
+                    <button onclick="loadDatabases('import')" class="btn btn-secondary">Load Databases</button>
+                </div>
+
+                <div class="form-group">
+                    <label for="import-new-database">Or Create New Database:</label>
+                    <input type="text" id="import-new-database" placeholder="Enter new database name">
+                    <small style="display: block; margin-top: 5px; color: #666;">
+                        Leave empty to use selected database above, or enter a name to create a new database.
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label for="import-files">JSON Files or ZIP:</label>
+                    <input type="file" id="import-files" accept=".json,.zip" multiple>
+                    <small style="display: block; margin-top: 5px; color: #666;">
+                        Select multiple JSON files or a ZIP file containing JSON files. Collection names will be taken from filenames.
+                    </small>
+                </div>
+
+                <div id="import-files-list" class="collections-list" style="display: none; margin-top: 10px;">
+                    <label>Selected Files:</label>
+                    <div id="import-files-preview"></div>
+                </div>
+
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="import-clear-existing">
+                        Clear existing data before importing
+                    </label>
+                </div>
+
+                <button onclick="importCollections()" class="btn btn-primary btn-large">📤 Import Files</button>
+            </div>
+        </div>
+
+        <!-- Status Messages -->
+        <div id="status-message" class="status-message"></div>
+
+        <!-- Loading Spinner -->
+        <div id="loading-spinner" class="loading-spinner">
+            <div class="spinner"></div>
+            <p>Processing...</p>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
+
